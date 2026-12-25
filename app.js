@@ -131,7 +131,7 @@ function home(){
     <div class="card"><div class="menu">
       <button class="alt" id="rep">کلنی راپور</button><button class="alt" id="bak">Backup</button>
       <button class="alt" id="pw">رمز بدلول</button>
-      ${admin?'<button class="alt" id="usr">کارکوونکي</button><button class="alt" id="all">فعالیتونه</button><button class="alt" id="rst">Restore</button>':''}
+      ${admin?'<button class="alt" id="usr">کارکوونکي</button><button class="alt" id="all">فعالیتونه</button><button class="alt" id="rst">Restore</button><button class="alt" id="pc">له کمپیوټر راوړل (.db)</button>':''}
       <button class="alt" id="out">وتل</button></div>
       <p class="muted">${esc(user.username)} | ${user.role}</p></div>`);
   const list = () => {
@@ -155,6 +155,7 @@ function home(){
   on('#all', ()=>{ need('admin'); go(()=>page('فعالیتونه', historyHtml(db.history.slice(-500)))); });
   on('#bak', async ()=>{ await commit(d=>log(d,'BACKUP')); A.exportFile(`ASQA_backup_${new Date().toISOString().slice(0,19).replace(/\D/g,'')}.json`, JSON.stringify(db)); });
   on('#rst', ()=>{ need('admin'); if (confirm('اوسني معلومات به د Backup په معلوماتو بدل شي. دوام؟')) A.importFile(); });
+  on('#pc', ()=>{ need('admin'); A.importPC(); });
   on('#out', ()=>{ user=null; loginPage(); });
 }
 
@@ -166,6 +167,32 @@ window.onImport = guard(async text => {
   if (!ok) throw new Bad('دا د ASQA موبایل Backup نه دی.');
   if (!await A.save(JSON.stringify(d))) throw new Bad('Restore ناکام شو.');
   db=d; user=null; loginPage(); toast('Restore بشپړ شو. بیا ننوځئ.');
+});
+
+/* د کمپیوټر پروګرام Backup: کمپیوټر ریکارډونه تازه کېږي، د موبایل خپل ریکارډونه پاتې کېږي */
+window.onPC = guard(async rows => {
+  need('admin');
+  if (!confirm(`${rows.length} ریکارډونه له کمپیوټر څخه راشي؟ د پخوا راوړل شوو ریکارډونو سمونونه به د کمپیوټر په معلوماتو بدل شي.`)) return;
+  await commit(d => {
+    const old = new Map(d.records.filter(r=>r.pc).map(r=>[r.asqa_code, r]));
+    const fresh = rows.map(x => {
+      const o = old.get(x.code), left = o ? o.samples.slice() : [];
+      const samples = x.samples.map(s => {
+        const i = left.findIndex(p=>p.sample_name===s.name && p.sample_code===s.code);
+        const p = i<0 ? null : left.splice(i,1)[0];
+        return {sample_name:s.name, sample_code:s.code, product:p?.product||'', sample_type:p?.sample_type||'',
+          date_received:p?.date_received||'', details:p?.details||'', id:p?.id||uid(), result:s.result, versions:p?.versions||[]};
+      });
+      samples.push(...left.filter(p=>p.versions.length));
+      return {organization:'', bank_number:'', bank_fee:'', tanker_number:'', ...o, id:o?.id||uid(), pc:true, asqa_code:x.code,
+        solar_date:x.date, notes:x.info, samples, deleted:o?.deleted||false, createdBy:'PC'};
+    });
+    const codes = new Set(rows.map(x=>x.code));
+    d.records = d.records.filter(r=>!r.pc || !codes.has(r.asqa_code)).concat(fresh);
+    log(d,'IMPORT_PC',`${rows.length} record(s)`);
+  });
+  toast(`${rows.length} ریکارډونه راغلل.`);
+  render();
 });
 
 /* ---------- ریکارډ ---------- */
