@@ -51,6 +51,12 @@ function normDate(v){
   throw new Bad('سمه لمریزه نېټه ولیکئ (YYYY/MM/DD).');
 }
 
+function todaySolar(){
+  const p = new Intl.DateTimeFormat('en-US-u-ca-persian', {year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date());
+  const g = t => p.find(x=>x.type===t).value;
+  return `${g('year')}/${g('month')}/${g('day')}`;
+}
+
 /* ---------- پاڼې ---------- */
 function go(fn){ stack.push(fn); render(); }
 function replace(fn){ stack[stack.length-1]=fn; render(); }
@@ -127,13 +133,18 @@ function home(){
     <div class="row" style="margin-top:8px"><select id="res"><option value="">ټولې پایلې</option>
     ${['Pending','Positive','Negative'].map(r=>`<option ${filter.result===r?'selected':''}>${r}</option>`).join('')}</select>
     <input id="year" inputmode="numeric" placeholder="کال" value="${esc(filter.year)}"></div></div>
-    <div id="list"></div>
+    <div id="totals"></div><div id="list"></div>
     <div class="card"><div class="menu">
       <button class="alt" id="rep">کلنی راپور</button><button class="alt" id="bak">Backup</button>
       <button class="alt" id="pw">رمز بدلول</button>
       ${admin?'<button class="alt" id="usr">کارکوونکي</button><button class="alt" id="all">فعالیتونه</button><button class="alt" id="rst">Restore</button><button class="alt" id="pc">له کمپیوټر راوړل (.db)</button>':''}
       <button class="alt" id="out">وتل</button></div>
       <p class="muted">${esc(user.username)} | ${user.role}</p></div>`);
+  const years={};
+  for (const r of db.records.filter(r=>!r.deleted)) for (const s of r.samples){
+    const o=years[r.solar_date.slice(0,4)||'بې نېټې'] ??= {Positive:0,Negative:0,Pending:0}; o[s.result]++; }
+  $('#totals').innerHTML = Object.keys(years).length ? `<div class="card"><table><tr><th>کال</th><th>مثبت</th><th>منفي</th></tr>
+    ${Object.keys(years).sort().reverse().map(k=>`<tr><td>${esc(k)}</td><td>${years[k].Positive}</td><td>${years[k].Negative}</td></tr>`).join('')}</table></div>` : '';
   const list = () => {
     const t=latin(filter.term).toLowerCase(), y=latin(filter.year).trim();
     const rows = db.records.filter(r => !r.deleted
@@ -198,8 +209,8 @@ window.onPC = guard(async rows => {
 /* ---------- ریکارډ ---------- */
 function newRecord(){
   let samples = 1;
-  const block = i => `<fieldset data-i="${i}"><legend>نمونه ${i+1}</legend>${SAMPLE_F.map(([k,l])=>field(k+i,l,'')).join('')}</fieldset>`;
-  page('نوی ریکارډ', `<div class="card">${RECORD_F.map(([k,l])=>field(k,l,'')).join('')}<div id="samples">${block(0)}</div>
+  const block = i => `<fieldset data-i="${i}"><legend>نمونه ${i+1}</legend>${SAMPLE_F.map(([k,l])=>field(k+i,l,k==='date_received'?todaySolar():'')).join('')}</fieldset>`;
+  page('نوی ریکارډ', `<div class="card">${RECORD_F.map(([k,l])=>field(k,l,k==='solar_date'?todaySolar():'')).join('')}<div id="samples">${block(0)}</div>
     <button class="alt wide" id="more">+ بله نمونه</button><button class="wide" id="ok">ریکارډ ثبتول</button></div>`);
   on('#more', ()=>$('#samples').insertAdjacentHTML('beforeend', block(samples++)));
   on('#ok', async () => {
@@ -210,7 +221,7 @@ function newRecord(){
     const list=[];
     for (let i=0;i<samples;i++){
       const s=Object.fromEntries(SAMPLE_F.map(([k])=>[k,$('#f_'+k+i).value.trim()]));
-      if (!Object.values(s).some(Boolean)) continue;
+      if (!Object.entries(s).some(([k,v])=>v && k!=='date_received')) continue;
       if (!s.sample_name) throw new Bad('د هرې نمونې نوم اړین دی.');
       list.push({...s, id:uid(), result:'Pending', versions:[]});
     }
@@ -246,7 +257,7 @@ function recordPage(rid){
     if (!data.sample_name) throw new Bad('د نمونې نوم اړین دی.'); await apply(data); }));
   on('[data-eds]', e=>{ const sid=e.dataset.eds; sampleForm('نمونه سمول', findS(db,rid,sid), async data=>
     await commit(d=>{ const x=findS(d,rid,sid); log(d,'EDIT',diff(x,data),rid); Object.assign(x,data); })); });
-  on('#ads', ()=>sampleForm('نوې نمونه', {}, async data=>await commit(d=>{
+  on('#ads', ()=>sampleForm('نوې نمونه', {date_received:todaySolar()}, async data=>await commit(d=>{
     findR(d,rid).samples.push({...data,id:uid(),result:'Pending',versions:[]}); log(d,'SAMPLE_ADD',data.sample_name,rid); })));
   on('#del', async ()=>{ need('admin'); if (!confirm('ریکارډ حذف شي؟')) return;
     await commit(d=>{ findR(d,rid).deleted=true; log(d,'SOFT_DELETE',r.asqa_code,rid); }); back(); });
