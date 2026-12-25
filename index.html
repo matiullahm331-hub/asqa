@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ASQA</title>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ASQA Lab">
+<meta name="theme-color" content="#12476b">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#f2f4f7;color:#17202a;font-size:16px}
+header{position:sticky;top:0;z-index:2;background:#12476b;color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center}
+header h1{font-size:17px;margin:0;flex:1}
+header button{background:transparent;border:1px solid #ffffff66;color:#fff;margin:0;padding:6px 12px}
+main{padding:12px;max-width:700px;margin:auto}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0002}
+label{display:block;font-size:13px;color:#4a5a68;margin:8px 0 3px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #bcc6d0;border-radius:8px;font:inherit;background:#fff;color:inherit}
+textarea{min-height:80px}
+button{font:inherit;padding:11px 14px;border-radius:8px;border:1px solid #12476b;background:#12476b;color:#fff;margin:4px 0}
+button.alt{background:#fff;color:#12476b}
+button.red{background:#fff;color:#a32020;border-color:#a32020}
+button.wide{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.muted{color:#667;font-size:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:13px;background:#eee;margin-inline-start:4px}
+.Positive{background:#fde2e1;color:#8b1a1a}.Negative{background:#dcf3e2;color:#14612f}.Pending{background:#fff1cc;color:#7a5600}
+h2{font-size:17px;margin:4px 0 8px}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccd;padding:6px;text-align:center}
+#msg{position:fixed;bottom:16px;left:16px;right:16px;background:#17202a;color:#fff;padding:12px;border-radius:10px;display:none;z-index:5}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+fieldset{border:1px solid #ccd;border-radius:10px;margin:8px 0;padding:8px}
+header{padding-top:calc(10px + env(safe-area-inset-top))}
+#printarea{display:none}
+@media print{header,main,#msg{display:none!important}body{background:#fff}#printarea{display:block}@page{size:A4;margin:12mm}}
+</style>
+</head>
+<body>
+<header><h1 id="title">ASQA</h1><button id="back" hidden>بېرته</button></header>
+<main id="main"></main>
+<div id="msg"></div>
+<div id="printarea"></div>
+<script src="web.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
