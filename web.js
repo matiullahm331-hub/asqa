@@ -49,11 +49,11 @@
           const SQL = await initSqlJs({locateFile: n => n});
           file = new SQL.Database(new Uint8Array(await f.arrayBuffer()));
           const all = q => { const out = [], s = file.prepare(q); while (s.step()) out.push(s.getAsObject()); s.free(); return out; };
-          const samples = all('SELECT record_id, sample_type, sample_name, sample_code FROM samples ORDER BY id');
+          const samples = all('SELECT * FROM samples ORDER BY id');
           rows = all('SELECT id, asqa_code, record_date, result_information FROM records ORDER BY id').map(r => ({
             code: String(r.asqa_code), date: r.record_date || '', info: r.result_information || '',
             samples: samples.filter(s => s.record_id === r.id).map(s => ({name: s.sample_name || '', code: s.sample_code || '',
-              result: s.sample_type === 'Negative' ? 'Negative' : 'Positive'}))
+              product: s.product || '', kind: s.kind || '', result: s.sample_type === 'Negative' ? 'Negative' : 'Positive'}))
           }));
         } catch (e) { toast('دا د کمپیوټر پروګرام سم Backup (.db) نه دی.'); return; }
         finally { if (file) file.close(); }

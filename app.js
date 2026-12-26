@@ -191,7 +191,7 @@ window.onPC = guard(async rows => {
       const samples = x.samples.map(s => {
         const i = left.findIndex(p=>p.sample_name===s.name && p.sample_code===s.code);
         const p = i<0 ? null : left.splice(i,1)[0];
-        return {sample_name:s.name, sample_code:s.code, product:p?.product||'', sample_type:p?.sample_type||'',
+        return {sample_name:s.name, sample_code:s.code, product:s.product||p?.product||'', sample_type:s.kind||p?.sample_type||'',
           date_received:p?.date_received||'', details:p?.details||'', id:p?.id||uid(), result:s.result, versions:p?.versions||[]};
       });
       samples.push(...left.filter(p=>p.versions.length));
